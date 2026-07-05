@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STOPWATCH</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #050505;
+            color: #e0e0e0;
+            font-family: 'Inter', system-ui, sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Background Effect */
+        canvas#bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        .stopwatch {
+            background: rgba(15, 15, 15, 0.95);
+            width: 440px;
+            max-width: 92vw;
+            border-radius: 28px;
+            padding: 48px 36px;
+            box-shadow: 
+                0 25px 50px -12px rgb(0 0 0 / 0.6),
+                inset 0 2px 0 rgba(255,255,255,0.05);
+            border: 1px solid #333;
+            backdrop-filter: blur(12px);
+        }
+
+        .title {
+            text-align: center;
+            font-size: 1.35rem;
+            font-weight: 500;
+            letter-spacing: 3px;
+            color: #888;
+            margin-bottom: 40px;
+        }
+
+        .timer-display {
+            background: #1a1a1a;
+            border-radius: 20px;
+            padding: 32px 24px;
+            margin-bottom: 40px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        #time {
+            font-size: 5.8rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -4px;
+            line-height: 1;
+        }
+
+        #milliseconds {
+            font-size: 2.1rem;
+            color: #999;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .laps-container {
+            background: #151515;
+            border-radius: 16px;
+            max-height: 260px;
+            overflow-y: auto;
+            margin-bottom: 35px;
+            border: 1px solid #222;
+        }
+
+        .lap-item {
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #222;
+            font-size: 1.05rem;
+        }
+
+        .lap-item:last-child {
+            border-bottom: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        button {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            padding: 16px 32px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.05rem;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #startBtn {
+            background: #22c55e;
+            color: #000;
+            flex: 1;
+            max-width: 160px;
+        }
+
+        #pauseBtn {
+            background: #eab308;
+            color: #000;
+            flex: 1;
+            max-width: 160px;
+            display: none;
+        }
+
+        #lapBtn {
+            background: #3b82f6;
+            color: white;
+            flex: 1;
+        }
+
+        #resetBtn {
+            background: #ef4444;
+            color: white;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 32px;
+            color: #555;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg"></canvas>
+
+    <div class="stopwatch">
+        <div class="title">STOPWATCH</div>
+        
+        <div class="timer-display">
+            <div id="time">00:00</div>
+            <div id="milliseconds">.00</div>
+        </div>
+
+        <div class="laps-container" id="laps"></div>
+
+        <div class="controls">
+            <button id="startBtn">START</button>
+            <button id="pauseBtn">PAUSE</button>
+            <button id="lapBtn">LAP</button>
+            <button id="resetBtn">RESET</button>
+        </div>
+
+        <div class="footer">Precise • Clean • Reliable</div>
+    </div>
+
+    <script>
+        // Background Particle Effect
+        const canvas = document.getElementById('bg');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let width, height;
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2.5 + 0.5;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+                this.opacity = Math.random() * 0.4 + 0.2;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                if (this.x < 0 || this.x > width) this.speedX *= -1;
+                if (this.y < 0 || this.y > height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = '#22d3ee';
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = '#22d3ee';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 80; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateBackground() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateBackground);
+        }
+
+        // Stopwatch Logic
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let laps = [];
+
+        const timeEl = document.getElementById('time');
+        const msEl = document.getElementById('milliseconds');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const lapBtn = document.getElementById('lapBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const lapsContainer = document.getElementById('laps');
+
+        function formatTime(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const mins = Math.floor(seconds / 60);
+            return `${mins.toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            const now = Date.now() - startTime + elapsedTime;
+            timeEl.textContent = formatTime(now);
+            msEl.textContent = '.' + Math.floor((now % 1000) / 10).toString().padStart(2, '0');
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            startTime = Date.now();
+            timerInterval = setInterval(updateDisplay, 10);
+            isRunning = true;
+            
+            startBtn.style.display = 'none';
+            pauseBtn.style.display = 'inline-block';
+            lapBtn.disabled = false;
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+            clearInterval(timerInterval);
+            elapsedTime = Date.now() - startTime + elapsedTime;
+            isRunning = false;
+            
+            startBtn.style.display = 'inline-block';
+            pauseBtn.style.display = 'none';
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            elapsedTime = 0;
+            startTime = 0;
+            isRunning = false;
+            laps = [];
+            
+            timeEl.textContent = "00:00";
+            msEl.textContent = ".00";
+            lapsContainer.innerHTML = '';
+            
+            startBtn.style.display = 'inline-block';
+            pauseBtn.style.display = 'none';
+            lapBtn.disabled = true;
+        }
+
+        function addLap() {
+            if (!isRunning) return;
+            
+            const current = Date.now() - startTime + elapsedTime;
+            const previous = laps.length ? laps[laps.length - 1].total : 0;
+            
+            laps.push({ total: current, lap: current - previous });
+            
+            const div = document.createElement('div');
+            div.className = 'lap-item';
+            div.innerHTML = `
+                <span>#${laps.length}</span>
+                <span>${formatTime(laps[laps.length-1].lap)}</span>
+                <span>${formatTime(current)}</span>
+            `;
+            lapsContainer.appendChild(div);
+            lapsContainer.scrollTop = lapsContainer.scrollHeight;
+        }
+
+        // Button Events
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        lapBtn.addEventListener('click', addLap);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+            if (e.key === " ") { 
+                e.preventDefault(); 
+                isRunning ? pauseTimer() : startTimer(); 
+            }
+            if (e.key.toLowerCase() === 'l') addLap();
+            if (e.key.toLowerCase() === 'r') resetTimer();
+        });
+
+        lapBtn.disabled = true;
+
+        // Initialize Background
+        window.onload = () => {
+            resizeCanvas();
+            initParticles();
+            animateBackground();
+            
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+        };
+    </script>
+</body>
+</html>
